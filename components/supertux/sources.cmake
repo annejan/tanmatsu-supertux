@@ -148,6 +148,19 @@ void sx_settings_read();
       return obj;")
 
     # ---- gameloop.cpp
+    # A key at the end of a level is no gamepad's button.
+    sx_change(${new}/gameloop.cpp "                  default:
+                    break;
+                  }
+              }
+          
+" "                  default:
+                    break;
+                  }
+              }
+              break;
+          
+")
     sx_change(${new}/gameloop.cpp "#include \"defines.h\"" "#include \"defines.h\"
 #include \"sx_engine.h\"")
     sx_change(${new}/gameloop.cpp "    get_level()->img_bkgd->draw(0, 0);" "    sx_draw_background(get_level()->img_bkgd, 0);")
@@ -202,6 +215,8 @@ void sx_settings_read();
     sx_change(${new}/gameloop.cpp "tux_life->draw(565" "tux_life->draw(sx_extra()+565")
     sx_change(${new}/gameloop.cpp "\"FPS\", screen->h," "\"FPS\", 480 + sx_extra(),")
     sx_change(${new}/gameloop.cpp "gold_text->draw(str, screen->h + 60," "gold_text->draw(str, 540 + sx_extra(),")
+    sx_change(${new}/gameloop.cpp "  return exit_status;" "  sx_reader = SX_IN_TEXT;
+  return exit_status;")
 
     # ---- gameobjs.cpp
     # Below a brick that jumps the engine paints a piece of background, at
@@ -239,8 +254,61 @@ void sx_settings_read();
   // A list that is longer than the picture is high moves with the choice.
   if (menu_height + 20 > screen->h)
     pos_y = screen->h/2 + menu_height/2 - 24*active_item - 12;
+  else if (pos_y < menu_height/2 || pos_y + menu_height/2 > screen->h)
+    pos_y = screen->h/2;
 ")
     sx_change(${new}/menu.cpp [=[      snprintf(tmp, 64, "%d", *item->int_p);]=] [=[      snprintf(tmp, 64, "%s", SDL_GetKeyName(*item->int_p));]=])
+
+    # A key field takes a key after Return, not at once: the first press of
+    # "down" made that the key for "left".
+    sx_change(${new}/menu.cpp "/* Set ControlField a key */" "static MenuItem* waits_for_key = 0;
+
+/* Set ControlField a key */")
+    sx_change(${new}/menu.cpp "  switch(*item->int_p)
+" "  if (waits_for_key == item)
+  {
+    item->change_input(\"Press a key\");
+    return;
+  }
+  switch(*item->int_p)
+")
+    sx_change(${new}/menu.cpp "    if(item[active_item].kind == MN_CONTROLFIELD)
+    {
+      if(key == SDLK_ESCAPE)
+      {
+        Menu::pop_current();
+        return;
+      }
+      *item[active_item].int_p = key;
+      menuaction = MENU_ACTION_DOWN;
+      return;
+    }
+" "    if(waits_for_key != 0)
+    {
+      if(key != SDLK_ESCAPE)
+        *waits_for_key->int_p = key;
+      waits_for_key = 0;
+      return;
+    }
+")
+    sx_change(${new}/menu.cpp "      mouse_cursor->set_state(MC_NORMAL);
+    }
+    break;
+  default:
+    break;
+  }
+" "      mouse_cursor->set_state(MC_NORMAL);
+    }
+    break;
+  default:
+    break;
+  }
+  if(menuaction == MENU_ACTION_HIT && item[active_item].kind == MN_CONTROLFIELD)
+  {
+    waits_for_key = waits_for_key == 0 ? &item[active_item] : 0;
+    menuaction = MENU_ACTION_NONE;
+  }
+")
 
     # ---- mousecursor.cpp: only for a player who has a mouse
     sx_change(${new}/mousecursor.cpp "  int x,y,w,h;" "  if (!sx_mouse_shown())
@@ -265,6 +333,9 @@ Text::~Text()" "  shadow_chars = new Surface(file, SX_SHADOW_ALPHA);
     # ---- title.cpp
     sx_change(${new}/title.cpp "#include \"globals.h\"" "#include \"globals.h\"
 #include \"sx_engine.h\"")
+    # The coins that Tux takes behind the menu are not the player's.
+    sx_change(${new}/title.cpp "      worldmap.loadgame(savegame.c_str());" "      player_status.reset();
+      worldmap.loadgame(savegame.c_str());")
     sx_change(${new}/title.cpp "#include \"leveleditor.h\"" "")
     sx_change(${new}/title.cpp "                  leveleditor();" "")
     sx_change(${new}/title.cpp "logo->draw( 160, 30);" "logo->draw( 160 + sx_extra()/2, 30);")
@@ -297,6 +368,20 @@ Text::~Text()" "  shadow_chars = new Surface(file, SX_SHADOW_ALPHA);
     # ---- worldmap.cpp
     sx_change(${new}/worldmap.cpp "#include \"globals.h\"" "#include \"globals.h\"
 #include \"sx_engine.h\"")
+    sx_change(${new}/worldmap.cpp "  input_direction = D_NONE;
+}
+
+Tux::~Tux()" "  input_direction = D_NONE;
+  back_direction = D_NONE;
+}
+
+Tux::~Tux()")
+    # The last level counts before the story and the credits, not after them.
+    sx_change(${new}/worldmap.cpp "                    if (!level->extro_filename.empty())
+                      { " "                    if (!level->extro_filename.empty())
+                      {
+                        if (!savegame_file.empty())
+                          savegame(savegame_file);")
     # Without reading all the tiles of all the levels.
     sx_cut(${new}/worldmap.cpp "  /** get level's title */" "}
 

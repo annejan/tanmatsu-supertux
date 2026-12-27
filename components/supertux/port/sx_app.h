@@ -36,9 +36,6 @@ void sx_quit(void) __attribute__((noreturn));
 void sx_stop(int status) __attribute__((noreturn));  // exit() of the engine
 void sx_fail(const char* reason, const char* details) __attribute__((noreturn));
 
-// Shows a text on the screen and waits for nothing.
-void sx_message(const char* text, const char* footer);
-
 // For a run with nobody there (sx_script.h).
 void sx_test(const char* what, int number);
 

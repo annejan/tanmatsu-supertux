@@ -1,0 +1,59 @@
+# A gamepad and a mouse. Pad: A 1, B 2, X 4, Y 8, Start 16, Back 32, up 1024,
+# down 2048, left 4096, right 8192.
+# The mouse: the pointer, a click on Options, on Wide picture, right button.
+1000 mouse 10 90
++300 shot
++100 click 1
++800 shot
++100 mouse 0 -140
++200 click 1
++400 shot
++100 click 1
++400 click 3
++700 shot
+# The pad: Start Game, slot 1, B leaves the story.
++100 pad 1024
++100 pad 0
++100 pad 1024
++100 pad 0
++200 pad 1
++100 pad 0
++700 shot
++100 pad 1
++100 pad 0
++3000 pad 2
++100 pad 0
++1500 pad 2048
++100 pad 0
++1500 pad 1
++100 pad 0
++3500 shot
+# run (X) to the right and jump (A)
++100 pad 8196
++900 pad 8197
++300 pad 8196
++400 shot
+# pulled out while it holds right: all up
++100 pad 0
++700 shot
++100 pad 4096
++300 pad 0
++300 pad 2048
++300 pad 0
++300 pad 16
++100 pad 0
++500 shot
++200 pad 2
++100 pad 0
++500 shot
+# four deaths by hand, then the map, or game over
++100 kill
++3000 shot
++3500 kill
++6500 kill
++6500 kill
++6500 kill
++3500 shot
++2000 pad 1
++100 pad 0
++1500 shot

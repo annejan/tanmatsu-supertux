@@ -1,0 +1,33 @@
+# A new game: the map, three levels, a death, a pause, the menu, every key
+# of the game, and the save.
+1000 key 40
+1800 key 40
+5000 key 41
+6500 key 81
+8000 key 40
+9500 shot
+# every key by hand
++2500 down 79
++700 key 44
++500 up 79
++200 down 81
++200 up 81
++100 down 80
++500 up 80
++100 fire
++200 key 224
++100 shot
++300 key 19
++500 shot
++200 key 19
++200 key 41
++700 shot
++100 key 81
++300 key 82
++200 key 41
++500 star 300
++100 bot 1
++20000 goto -14
++4000 shot
++12000 bot 0
++100 shot

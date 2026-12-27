@@ -1,0 +1,65 @@
+# All the menus: options with every switch, the keys, the picture's size, a
+# slot, the credits, the bonus islands.
+1000 key 81
++200 key 81
++200 key 40
++700 shot
++100 key 40
++300 shot
++100 key 40
++200 key 81
++200 key 44
++200 key 81
++200 key 44
++200 key 81
++200 key 44
++300 shot
+# sound and music on again, FPS stays
++100 key 82
++200 key 44
++200 key 82
++200 key 44
++200 key 81
++200 key 81
++200 key 81
++200 key 40
++700 shot
+# Keyboard Setup: jump on W, fire on F, and an Escape that changes nothing
++100 key 81
++200 key 81
++200 key 40
++200 shot
++200 key 26
++200 key 81
++200 key 81
++200 key 40
++200 key 9
++200 key 82
++200 key 40
++200 key 41
++300 shot
++100 key 41
++600 shot
++100 key 41
++800 key 81
++200 key 40
++4000 shot
++100 key 81
++300 key 81
++2000 shot
++100 key 41
++800 shot
+# Bonus Levels
++100 key 82
++200 key 82
++200 key 40
++700 shot
++100 key 40
++3000 shot
++200 key 41
++800 shot
++200 key 62
++500 shot
++200 key 68
++500 shot
++500 quit

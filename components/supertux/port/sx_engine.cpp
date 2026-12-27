@@ -124,9 +124,9 @@ bool sx_brick_jumps(int column, int line) {
 // Settings
 
 struct settings_t {
-    bool         sound, music, fps, wide;
-    int          volume;
-    PlayerKeymap keys;
+    bool sound, music, fps, wide;
+    int  volume;
+    int  jump, duck, left, right, fire;  // no PlayerKeymap: making one resets the player's keys
 };
 
 static settings_t saved;
@@ -140,7 +140,11 @@ static settings_t settings_now() {
     s.fps    = show_fps;
     s.wide   = sx_wide;
     s.volume = sx_volume;
-    s.keys   = keymap;
+    s.jump   = keymap.jump;
+    s.duck   = keymap.duck;
+    s.left   = keymap.left;
+    s.right  = keymap.right;
+    s.fire   = keymap.fire;
     return s;
 }
 
@@ -194,7 +198,8 @@ void sx_run(void) {
     char* argv[] = {name, NULL};
     char  path[300];
     static const char* const files[] = {"config", "save/slot1.stsg", "save/slot2.stsg", "save/slot3.stsg",
-                                        "save/slot4.stsg", "save/slot5.stsg"};
+                                        "save/slot4.stsg", "save/slot5.stsg", "save/bonusisland1.stsg",
+                                        "save/bonusisland2.stsg"};
     for (unsigned i = 0; i < sizeof(files) / sizeof(files[0]); i++) {
         snprintf(path, sizeof(path), "%s/%s", sxp_save_dir(), files[i]);
         sx_file_recover(path);
