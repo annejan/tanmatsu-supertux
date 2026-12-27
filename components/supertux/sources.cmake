@@ -333,6 +333,10 @@ Text::~Text()" "  shadow_chars = new Surface(file, SX_SHADOW_ALPHA);
     # ---- title.cpp
     sx_change(${new}/title.cpp "#include \"globals.h\"" "#include \"globals.h\"
 #include \"sx_engine.h\"")
+    # Only the titles: to read both whole maps stopped the badge's menu for 4 s.
+    sx_change(${new}/title.cpp "    WorldMapNS::WorldMap worldmap;
+    worldmap.loadmap(worldmap_list.item[i]);
+    contrib_menu->additem(MN_ACTION, worldmap.get_world_title(),0,0," "    contrib_menu->additem(MN_ACTION, sx_level_title(datadir + \"/levels/worldmaps/\" + worldmap_list.item[i], worldmap_list.item[i]),0,0,")
     # The coins that Tux takes behind the menu are not the player's.
     sx_change(${new}/title.cpp "      worldmap.loadgame(savegame.c_str());" "      player_status.reset();
       worldmap.loadgame(savegame.c_str());")

@@ -1,7 +1,7 @@
 # Notes
 
-State on 2026-12-27: plays on a PC from the port's own code; the badge builds
-link. **Nothing here has run on a badge yet.**
+State on 2026-12-27: runs on the badge. Four runs, three of them whole by
+script, without a crash.
 
 ## Decisions
 
@@ -45,6 +45,26 @@ The scout had 6 to 14 M at 640x480 for upstream's own SDL drawing.
 - App: 883,616 bytes (release), 1,050,400 (with log).
 - Internal RAM: static data 36 KB; all of `malloc` goes to PSRAM.
 
+## Measured on the badge
+
+Debug build, 800x480, 2026-12-27, `tools/autotest/first.txt` and `heavy.txt`.
+
+| Scene | Pictures made a second | Game | Drawing |
+|---|---|---|---|
+| Level 1; bonus level 1 | 60 (the limit) | 1.5 to 2.0 ms | 11 to 14 ms, longest 17 |
+| World map | 60 | 0.9 ms | 10 to 12 ms |
+| Title and menus | 31 to 34 | 16 ms | 15 to 16 ms, longest 22 |
+| Credits (Ogg Vorbis) | 36 to 42 | 11 ms | 13 to 15 ms |
+
+- **The panel shows about 30 a second**: of 60 pictures the present path
+  replaces half (`shown` and `replaced` in the log).
+- First picture about 5.5 s after the game's task starts.
+- A lost life costs about 2 to 3 s: the level is read again, then its title.
+- Free: internal RAM 306 KB at least, PSRAM 18.1 MB at least. The game's stack
+  uses 11 KB of 96.
+- Sound: 44,100 frames a second, 5 to 12% of a core with MOD music, 14% with
+  Ogg Vorbis; the longest block 6.1 ms of 11.6.
+
 ## Tested on a PC
 
 - All 76 levels played by the bot for up to 100 s, with the address and
@@ -58,9 +78,11 @@ The scout had 6 to 14 M at 640x480 for upstream's own SDL drawing.
 
 ## Open
 
-- Everything on the badge: speed, loading time, sound, USB, power button.
-- If drawing is too slow: leave the background out below solid tiles, or draw
-  the strips in internal RAM.
+- Why the panel gets 30 and not 60 pictures a second.
+- The title screen: 16 ms in the game's part, where a level takes 2.
+- Sound by ear, the gamepad, the power button: not tried yet on the badge.
+- Drawing: leave the background out below solid tiles, or draw the strips in
+  internal RAM.
 
 ## Lessons for the skill
 
@@ -74,6 +96,12 @@ The scout had 6 to 14 M at 640x480 for upstream's own SDL drawing.
 - A test script with fixed times breaks when a level loads slowly. Count each
   wait from when the line before it was done. Source: `port/sx_script.c`.
   Badge: no. Belongs: port-game, tests.
+- Old code that loads a whole file for its title is quick on a PC and stops a
+  menu for 4 s from an SD card. Look at each menu's opening time on the badge.
+  Source: `sources.cmake`, title.cpp. Badge: yes. Belongs: port-game, loading.
+- A frame counter in the engine is not what the panel shows: log the present
+  path's `shown` too. Source: `tpk_display_get_stats`. Badge: yes. Belongs:
+  port-game, measuring.
 - Let tests call cheats only when the engine is in a level: a pointer to the
   last level can be one to a dead stack frame. Source: `sx_test()`. Badge: no.
   Belongs: port-game, tests.

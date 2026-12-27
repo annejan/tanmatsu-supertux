@@ -6,6 +6,7 @@
 // be let go of nor a pad that is plugged in later.
 
 #include <SDL.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "sx_app.h"
@@ -213,6 +214,18 @@ static void mouse_event(const sxp_event_t* ev) {
     SDL_Event e;
     memset(&e, 0, sizeof(e));
     if (ev->type == SXP_MOUSE_MOVE) {
+        // A mouse that only lies there reports a step now and then. That must
+        // not move the choice of a player at the keys: a pointer that does
+        // not show takes a real movement.
+        static int    steps;
+        static Uint32 last;
+        const Uint32  now = sxp_ticks_ms();
+        steps             = now - last > 300 ? 0 : steps;
+        last              = now;
+        steps += abs(ev->x) + abs(ev->y);
+        if (!mouse_shown && steps < 12) {
+            return;
+        }
         const int w = sx_wide ? SXP_MAX_W : 640;
         mouse_x += ev->x;
         mouse_y += ev->y;

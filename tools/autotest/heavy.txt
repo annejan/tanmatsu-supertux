@@ -5,7 +5,9 @@
 # their Ogg Vorbis music. About 90 s.
 1500 key 81
 +300 key 40
-+800 key 40
++800 shot
++300 shot
++300 key 40
 +3000 shot
 +300 key 81
 +2500 key 40
