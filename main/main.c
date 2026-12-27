@@ -17,8 +17,10 @@
 #include "bsp/storage.h"
 #include "esp_app_desc.h"
 #include "esp_log.h"
+#include "esp_rom_sys.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "hal/wdt_hal.h"
 #include "nvs_flash.h"
 #include "sx_files.h"
 #include "sx_tanmatsu.h"
@@ -43,7 +45,26 @@ static esp_err_t mount_sd_card(void) {
     return err;
 }
 
+// The bootloader starts the RTC watchdog with 9 s, and ESP-IDF switches it off
+// before app_main(). In one build of this app that had no effect: the enable
+// bit stayed on and the badge started again every 11 s (NOTES.md). So look at
+// the bit, and repeat. Returns how often it took; 0 is the normal case.
+static int stop_boot_watchdog(void) {
+    wdt_hal_context_t rtc = RWDT_HAL_CONTEXT_DEFAULT();
+    int               tries = 0;
+    while (wdt_hal_is_enabled(&rtc) && tries < 1000) {
+        wdt_hal_write_protect_disable(&rtc);
+        wdt_hal_disable(&rtc);
+        esp_rom_delay_us(20);
+        wdt_hal_write_protect_enable(&rtc);
+        esp_rom_delay_us(20);
+        tries++;
+    }
+    return tries;
+}
+
 void app_main(void) {
+    const int watchdog = stop_boot_watchdog();
     const bool crashed = tpk_crashlog_pending();
 
     // Never erase NVS here: the launcher's settings (WiFi) live in it.
@@ -110,4 +131,5 @@ void app_main(void) {
             "SD card, or copy supertux.zip to the folder supertux on the card.");
     }
     sx_tanmatsu_start();
+    tpk_heartbeat_note("boot watchdog: off after %d tries", watchdog);
 }
