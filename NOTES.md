@@ -1,7 +1,11 @@
 # Notes
 
-State on 2026-12-27: runs on the badge. Four runs, three of them whole by
-script, without a crash.
+State on 2026-12-27: runs on the badge. Four runs by script without a crash.
+Then the owner played it by hand, with a USB gamepad and with the badge's
+keyboard; of the script's run with sound they said "looks nice, sounds nice".
+They left the game themselves, by which way is not known. That was build
+94e29c5; the drawing path without the PPA and the data with the later sounds
+are newer and have not run on a badge.
 
 ## Decisions
 
@@ -10,8 +14,16 @@ script, without a crash.
   from `screen->w` nearly everywhere, so a level shows 25 tiles across in place
   of 20. All levels are at least 100 tiles wide. "Wide picture" off is 640x480.
 - **Own renderer** (`port/sx_draw.c`). SDL 1.2 blits of 32-bit surfaces became
-  RGB565 sprites in columns of spans, a display list, and strips of 48 lines
-  that both cores take in turn.
+  RGB565 sprites in columns of spans, a display list, and strips that both
+  cores take in turn.
+- **All pictures lie turned, as the panel does** (`port/sx_draw.c`,
+  `port/sx_panel.c`). The panel stands on its side. Sprites are turned once,
+  when they are made, and strips of 32 of the panel's lines go straight into one
+  of its three framebuffers. So there is no PPA pass and no picture beside
+  the framebuffers in PSRAM. A flip waits until the picture before it got its
+  refresh: every picture is shown, and the panel sets the pace.
+- **Sounds and one tune are later ones of the SuperTux Team**: see
+  `data/README.md`.
 - **One data file.** `supertux.zip` is stored, not compressed: 778 files in one
   open file, read in place.
 - **Upstream is unchanged in the tree.** `sources.cmake` changes copies at
@@ -47,7 +59,7 @@ The scout had 6 to 14 M at 640x480 for upstream's own SDL drawing.
 
 ## Measured on the badge
 
-Debug build, 800x480, 2026-12-27, `tools/autotest/first.txt` and `heavy.txt`.
+With the PPA: build 94e29c5, before the present drawing path. Debug build, 800x480, 2026-12-27, `tools/autotest/first.txt` and `heavy.txt`.
 
 | Scene | Pictures made a second | Game | Drawing |
 |---|---|---|---|
@@ -57,8 +69,11 @@ Debug build, 800x480, 2026-12-27, `tools/autotest/first.txt` and `heavy.txt`.
 | Title and menus, by script | 31 to 34, with screenshots written in that time | 16 ms | 15 to 16 ms, longest 22 |
 | Credits (Ogg Vorbis) | 36 to 42 | 11 ms | 13 to 15 ms |
 
-- **The panel shows about 30 a second**: of 60 pictures the present path
-  replaces half (`shown` and `replaced` in the log).
+- **The panel showed about 30 a second**: of 60 pictures the present path
+  replaced half (`shown` and `replaced` in the log). See "From 30 to 60".
+- The game's times in the title and the credits have waits of the engine in
+  them (25 ms in a dialog, 10 ms in the credits) and, for the title, the first
+  loading. The two waits are gone now.
 - First picture about 5.5 s after the game's task starts.
 - A lost life costs about 2 to 3 s: the level is read again, then its title.
 - Free: internal RAM 306 KB at least, PSRAM 18.1 MB at least. The game's stack
@@ -66,12 +81,38 @@ Debug build, 800x480, 2026-12-27, `tools/autotest/first.txt` and `heavy.txt`.
 - Sound: 44,100 frames a second, 5 to 12% of a core with MOD music, 14% with
   Ogg Vorbis; the longest block 6.1 ms of 11.6.
 
+## From 30 to 60 (not measured on the badge yet)
+
+The port kit's present task turned each finished picture with the PPA: 768 KB
+read and 768 KB written, in PSRAM. In other ports the same pass takes 23 ms for
+640x400 (display.md of the port-game skill). It starts when the picture before
+it has its refresh, so a pass longer than one refresh of 16.7 ms gives every
+second refresh: 30 a second, whatever the game does.
+
+What a picture copies, counted on a PC, in pixels (the picture has 384,000):
+background 154,000 to 328,000, other solid things 80,000 to 241,000, spans of
+other sprites 52,000 to 75,000 (their whole rectangles, so at most). Together 447,000 to 507,000. That is
+the `memcpy` of the profile. Of the background 10,000 to 49,000 are below solid
+tiles, so leaving those out gains little, and the scrolling makes all of the
+picture new. The copy that could go was the PPA's.
+
+Estimate: the game 2 ms, drawing 8 to 13 ms, the cache 1 to 2 ms: 60 a second
+in levels and on the map, with some pictures late in the heaviest scenes. A
+picture that takes longer than a refresh now costs one refresh, not a fall to
+30: three buffers let the game go on.
+
+Whether a strip in internal RAM and one copy is quicker than drawing straight
+into the framebuffer is open: things lie only 1.2 to 1.3 times on top of each
+other. `tools/autotest/panel.txt` measures both.
+
 ## Tested on a PC
 
 - All 76 levels played by the bot for up to 100 s, with the address and
   undefined behaviour checks: clean.
 - `host/tests/`: menus, every key, key setup, gamepad (with a pull-out while a
   button is down), mouse, pause, death, game over, level end, map, ending.
+- The turned renderer gives the same 27,412 pictures as the one before it, by
+  checksum, in all five scripts; direct or by strips, on one or two threads.
 - One and two drawing threads give the same pictures; the thread checker finds
   nothing.
 - Saves: a cut after the old file went, a half-written new file with and
@@ -79,16 +120,17 @@ Debug build, 800x480, 2026-12-27, `tools/autotest/first.txt` and `heavy.txt`.
 
 ## Open
 
-- Why the panel gets 30 and not 60 pictures a second.
-- The title screen: 9.5 ms in the game's part, where a level takes 2.
+- The present drawing path on the badge: speed, tearing, the sides at 640 wide.
+- `lifeup.wav`, `fall.wav` and `shoot.wav` are by Nathan McCoy, who gave them to
+  the SuperTux project. Its AUTHORS names no terms for them.
+- The levels and graphics have the licence of the release as a whole; their
+  makers are in its AUTHORS, not file by file.
 - The first two runs of `heavy.txt` chose Bonus Island II in place of I. Two
   changes went in together (titles read without the maps, a resting mouse
   ignored) and the third run was right: which of them was the cause is open.
 - The picture on the panel: the camera saw only black, so the pictures were
   judged from the game's own screenshots.
-- Sound by ear, the gamepad, the power button: not tried yet on the badge.
-- Drawing: leave the background out below solid tiles, or draw the strips in
-  internal RAM.
+- The power button and a power cut during a save: not tried on the badge.
 
 ## Lessons for the skill
 
@@ -108,6 +150,23 @@ Debug build, 800x480, 2026-12-27, `tools/autotest/first.txt` and `heavy.txt`.
 - A frame counter in the engine is not what the panel shows: log the present
   path's `shown` too. Source: `tpk_display_get_stats`. Badge: yes. Belongs:
   port-game, measuring.
+- A picture as large as the panel costs the PPA more than one refresh to turn,
+  and then the panel gets 30 a second while the game makes 60. A renderer of
+  your own can turn its sprites when it loads them, and draw in the panel's
+  order from then on: only the functions that take places have to know. Compare
+  checksums of all pictures before and after. Source: `port/sx_draw.c`. Badge:
+  the 30 yes, the cure not yet. Belongs: port-game, display.
+- An average over a window of 5 s hides a loading time or a wait of the engine
+  in "game". Measure without `SDL_Delay()`, and drop the window with the load.
+  Source: NOTES.md, "Measured on the badge". Badge: yes. Belongs: port-game,
+  measuring.
+- "The whole game is GPL" is not proof for its sounds. Look at the texts in
+  modules (instrument names) and the tags of WAV files, match each file by its
+  git hash to the commit that brought it, and read the project's later AUTHORS:
+  it may have replaced the doubtful ones itself. Source: `data/README.md`.
+  Badge: no. Belongs: tanmatsu, licences.
+- A test script must not play in the owner's save slot. Source:
+  `tools/autotest/panel.txt`. Badge: no. Belongs: port-game, tests.
 - Let tests call cheats only when the engine is in a level: a pointer to the
   last level can be one to a dead stack frame. Source: `sx_test()`. Badge: no.
   Belongs: port-game, tests.
