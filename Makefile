@@ -2,8 +2,8 @@
 # SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
 # SPDX-License-Identifier: CC0-1.0
 #
-# tanmatsu-titus: the Makefile of tanmatsu-port-kit's examples/minimal,
-# by way of tanmatsu-tyrian, for the Tanmatsu only, with the badge
+# tanmatsu-supertux: the Makefile of tanmatsu-port-kit's examples/minimal,
+# by way of tanmatsu-titus, for the Tanmatsu only, with the badge
 # targets from port-kit.mk.
 # There are no flash, flashmonitor, erase or monitor targets of its own: a
 # Tanmatsu app goes on the badge over badgelink, never over a serial port.
@@ -12,18 +12,24 @@
 DEVICE ?= tanmatsu
 
 # Application metadata
-APP_SLUG ?= com.annejan.titus
-APP_TITLE ?= Titus the Fox
+APP_SLUG ?= com.annejan.supertux
+APP_TITLE ?= SuperTux
 APP_REVISION ?= 1
 APP_DIR ?= /int/apps/$(APP_SLUG)
 
 # Build parameters
 # RELEASE=1: no log or console (sdkconfigs/release, which keeps the crash
-# record), in a build folder of its own, with TT_RELEASE defined.
+# record), in a build folder of its own, with SX_RELEASE defined.
 RELEASE ?= 0
 ifeq ($(RELEASE), 1)
 VARIANT := -release
 VARIANT_SDKCONFIG := ;sdkconfigs/release
+endif
+# SILENT=1: a test build that makes no sound at all, whatever the volume, in
+# a build folder of its own.
+SILENT ?= 0
+ifeq ($(SILENT), 1)
+VARIANT := $(VARIANT)-silent
 endif
 IDF_VERSION ?= v6.0.2
 BUILD ?= build/$(DEVICE)$(VARIANT)
@@ -46,7 +52,7 @@ else
 $(error "This port runs on the Tanmatsu only: DEVICE=tanmatsu")
 endif
 
-IDF_PARAMS := -B $(BUILD) -DTT_RELEASE=$(RELEASE) -DDEVICE=$(DEVICE) -DSDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS)" -DSDKCONFIG=$(SDKCONFIG) -DIDF_TARGET=$(IDF_TARGET)
+IDF_PARAMS := -B $(BUILD) -DSX_RELEASE=$(RELEASE) -DSX_SILENT=$(SILENT) -DDEVICE=$(DEVICE) -DSDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS)" -DSDKCONFIG=$(SDKCONFIG) -DIDF_TARGET=$(IDF_TARGET)
 
 export IDF_PATH
 export IDF_TOOLS_PATH
@@ -92,6 +98,6 @@ clean:
 fullclean: clean
 	rm -rf build managed_components
 
-APP_EXECUTABLE ?= titus.bin
+APP_EXECUTABLE ?= supertux.bin
 
 include port-kit/port-kit.mk

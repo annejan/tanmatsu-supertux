@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
+#
+# The renderer's inner loops in internal RAM: two cores run them at once.
+# All data stays where the sdkconfig puts it.
+
+[mapping:supertux]
+archive: libsupertux.a
+entries:
+    sx_draw (noflash_text)

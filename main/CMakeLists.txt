@@ -8,14 +8,13 @@ idf_component_register(
 		fatfs
 		nvs_flash
 		badge-bsp
-		pax-gfx
-		titus
+		supertux
 		tpk_sdlog
 		tpk_crashlog
 		tpk_heartbeat
 	INCLUDE_DIRS
 		"."
 )
-if(TT_RELEASE)
-	target_compile_definitions(${COMPONENT_LIB} PRIVATE TT_RELEASE=1)
+if(SX_RELEASE)
+	target_compile_definitions(${COMPONENT_LIB} PRIVATE SX_RELEASE=1)
 endif()

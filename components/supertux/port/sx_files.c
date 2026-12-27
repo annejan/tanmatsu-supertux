@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
 // SPDX-License-Identifier: MIT
 
+#ifndef _GNU_SOURCE
 #define _GNU_SOURCE  // fopencookie() on a PC
+#endif
 #include "sx_files.h"
 
 #include <dirent.h>
@@ -275,16 +277,16 @@ typedef struct {
 } memory_t;
 
 #ifdef __GLIBC__
-static ssize_t memory_read(void* cookie, char* to, size_t n) {
+static ssize_t memory_read(void* cookie, char* to, size_t wanted) {
 #else
-static ssize_t memory_read(void* cookie, void* to, size_t n) {
+static int memory_read(void* cookie, char* to, int wanted) {
 #endif
     memory_t*    m    = cookie;
     const size_t left = m->size - m->at;
-    n                 = n < left ? n : left;
+    const size_t n    = (size_t)wanted < left ? (size_t)wanted : left;
     memcpy(to, m->data + m->at, n);
     m->at += n;
-    return (ssize_t)n;
+    return (int)n;
 }
 
 static int memory_close(void* cookie) {

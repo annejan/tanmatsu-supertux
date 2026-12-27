@@ -53,12 +53,12 @@ CONFIG_FATFS_MAX_LFN=255
 CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y
 CONFIG_FREERTOS_USE_TRACE_FACILITY=y
 
-# OpenTitus: the engine's static data goes to PSRAM
-# (components/titus/linker.lf), the stack of its task too, and only small
-# allocations stay in internal RAM.
+# SuperTux: all of malloc() is PSRAM (0 below). The engine reads its files
+# into many thousands of objects of some bytes, and those would fill the
+# internal RAM that the drivers, the stacks and USB need.
 CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
 CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY=y
-CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=512
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0
 CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE=n
 
 # The engine waits for its frames in milliseconds.
