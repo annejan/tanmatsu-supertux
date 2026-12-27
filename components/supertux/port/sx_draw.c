@@ -338,8 +338,15 @@ static void gradient_line(uint16_t* out, int y) {
     for (int x = 0; x < 4; x++) {
         four[x] = dithered(rgb[0], rgb[1], rgb[2], x, y);
     }
-    for (int x = 0; x < width; x++) {
-        out[x] = four[x & 3];
+    // Four pixels at a time, as two words: `width` is a multiple of 8.
+    uint32_t two[2];
+    memcpy(two, four, sizeof(two));
+    uint32_t* o = (uint32_t*)(void*)out;
+    for (int x = 0; x < width; x += 8, o += 4) {
+        o[0] = two[0];
+        o[1] = two[1];
+        o[2] = two[0];
+        o[3] = two[1];
     }
 }
 
@@ -392,13 +399,27 @@ static void draw_command(const command_t* c, int top, int bottom) {
 
 #define STRIP 48
 
+static bool covered;
+
+// Whether the first things, side by side from the left, fill the picture: a
+// background is two halves. Else black is under them.
+static bool covers(void) {
+    int to = 0;
+    for (unsigned i = 0; i < count && to < width; i++) {
+        const command_t* c = &list[i];
+        if (c->x0 != to || c->y0 != 0 || c->y1 != height || c->alpha != 32 ||
+            (c->sprite != NULL && c->sprite->lines != NULL)) {
+            return false;
+        }
+        to = c->x1;
+    }
+    return to >= width;
+}
+
 static void draw_strip(int number) {
     const int top    = number * STRIP;
     const int bottom = top + STRIP > height ? height : top + STRIP;
-    // Where the first thing does not fill the picture, black is under it.
-    const command_t* f = list;
-    if (count == 0 || f->x0 != 0 || f->y0 != 0 || f->x1 != width || f->y1 != height || f->alpha != 32 ||
-        (f->sprite != NULL && f->sprite->lines != NULL)) {
+    if (!covered) {
         memset(target + top * width, 0, (size_t)(bottom - top) * (size_t)width * 2);
     }
     for (unsigned i = 0; i < count; i++) {
@@ -407,7 +428,8 @@ static void draw_strip(int number) {
 }
 
 void sx_draw_render(uint16_t* out) {
-    target = out;
+    target  = out;
+    covered = covers();
     sxp_parallel(draw_strip, (height + STRIP - 1) / STRIP);
 }
 
