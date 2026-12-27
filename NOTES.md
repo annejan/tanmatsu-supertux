@@ -53,7 +53,8 @@ Debug build, 800x480, 2026-12-27, `tools/autotest/first.txt` and `heavy.txt`.
 |---|---|---|---|
 | Level 1; bonus level 1 | 60 (the limit) | 1.5 to 2.0 ms | 11 to 14 ms, longest 17 |
 | World map | 60 | 0.9 ms | 10 to 12 ms |
-| Title and menus | 31 to 34 | 16 ms | 15 to 16 ms, longest 22 |
+| Title, no script | 58 | 9.5 ms | 16 ms, longest 21 |
+| Title and menus, by script | 31 to 34, with screenshots written in that time | 16 ms | 15 to 16 ms, longest 22 |
 | Credits (Ogg Vorbis) | 36 to 42 | 11 ms | 13 to 15 ms |
 
 - **The panel shows about 30 a second**: of 60 pictures the present path
@@ -79,7 +80,12 @@ Debug build, 800x480, 2026-12-27, `tools/autotest/first.txt` and `heavy.txt`.
 ## Open
 
 - Why the panel gets 30 and not 60 pictures a second.
-- The title screen: 16 ms in the game's part, where a level takes 2.
+- The title screen: 9.5 ms in the game's part, where a level takes 2.
+- The first two runs of `heavy.txt` chose Bonus Island II in place of I. Two
+  changes went in together (titles read without the maps, a resting mouse
+  ignored) and the third run was right: which of them was the cause is open.
+- The picture on the panel: the camera saw only black, so the pictures were
+  judged from the game's own screenshots.
 - Sound by ear, the gamepad, the power button: not tried yet on the badge.
 - Drawing: leave the background out below solid tiles, or draw the strips in
   internal RAM.
