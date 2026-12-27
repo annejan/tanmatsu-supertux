@@ -122,7 +122,8 @@ other. `tools/autotest/panel.txt` measures both.
 
 - The present drawing path on the badge: speed, tearing, the sides at 640 wide.
 - `lifeup.wav`, `fall.wav` and `shoot.wav` are by Nathan McCoy, who gave them to
-  the SuperTux project. Its AUTHORS names no terms for them.
+  the SuperTux project. Its AUTHORS names no terms for them. The owner knows
+  this and decided on 2026-12-27 to include them, with their maker named.
 - The levels and graphics have the licence of the release as a whole; their
   makers are in its AUTHORS, not file by file.
 - The first two runs of `heavy.txt` chose Bonus Island II in place of I. Two
