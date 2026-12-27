@@ -180,7 +180,9 @@ other. `tools/autotest/panel.txt` measures both.
   ignored) and the third run was right: which of them was the cause is open.
 - The picture on the panel: the camera saw only black, so the pictures were
   judged from the game's own screenshots.
-- The power button and a power cut during a save: not tried on the badge.
+- A power cut during a save: not tried on the badge. The power button was, by
+  the owner on 2026-12-27: a level finished, left with the button, and the
+  progress was there at the next start (local release build of 867a5cc).
 
 ## Lessons for the skill
 

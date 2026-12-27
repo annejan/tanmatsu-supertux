@@ -5,8 +5,8 @@ SuperTux 0.1.3, the free jump and run game of 2005, on the Tanmatsu badge
 
 **Status:** plays on the badge, by script and by hand with the badge's
 keyboard and a USB gamepad. The present version draws 60 pictures a second in
-levels and has run on the badge by script only; nobody has played it by hand
-yet.
+levels; it was played by hand on the badge on 2026-12-27, with a save and the
+power button.
 
 ## Play
 
