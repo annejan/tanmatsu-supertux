@@ -4,8 +4,9 @@
 // Input from a file, for a run with nobody at the keys: on a PC (host/) and
 // on the badge (script.txt in the game's folder, in every build).
 //
-// A line is "<milliseconds> <what>". The time is since the start, or since
-// the line before it when it starts with a +:
+// A line is "<milliseconds> <what>". The time is since the game first asked
+// for input, or, when it starts with a +, since the line before it was done:
+// a level that takes long to load moves all that follows.
 //   key <number>    down, and up 60 ms later: a USB keyboard's number (41
 //                   Esc, 40 Enter, 44 space, 224 Ctrl, 79 right, 80 left,
 //                   81 down, 82 up)

@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
+#
+# The heavier scenes: the bonus island, its first level, the credits with
+# their Ogg Vorbis music. About 90 s.
+1500 key 81
++300 key 40
++800 key 40
++3000 shot
++300 key 81
++2500 key 40
++3500 lives 90
++100 star 200
++100 bot 1
++15000 shot
++15000 key 41
++800 key 82
++300 key 40
++3000 key 41
++800 key 82
++300 key 40
++2500 shot
++300 key 81
++300 key 81
++300 key 40
++20000 shot
++500 key 41
++2000 quit

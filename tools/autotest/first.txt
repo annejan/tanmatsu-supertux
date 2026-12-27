@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
+#
+# The first run on the badge, about 110 s, with nobody there: title, options,
+# a new game in slot 5, the map, level 1 with the bot, then a save by leaving.
+# Copy it to /sd/supertux/script.txt. The pictures are shot*.raw there.
+1500 shot
+# Options, Show FPS on
++300 key 81
++300 key 81
++300 key 40
++800 key 81
++300 key 81
++300 key 81
++300 key 44
++300 shot
++300 key 41
++800 key 82
++300 key 82
++300 key 40
+# slot 5
++800 key 82
++300 key 82
++300 key 40
+# the story, some seconds
++5000 shot
++300 key 41
++2000 shot
++300 key 81
++2500 key 40
++3500 lives 90
++100 star 200
++100 bot 1
++8000 shot
++20000 shot
++1000 key 62
++15000 shot
++1000 key 62
++1000 key 41
++800 shot
++500 key 41
++10000 goto -14
++15000 bot 0
++500 shot
++3000 quit

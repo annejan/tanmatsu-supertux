@@ -11,6 +11,7 @@
 
 typedef struct {
     uint32_t ms;
+    bool     after;  // ms counts from the line before it
     int      a, b;
     char     what[8];
 } line_t;
@@ -28,14 +29,14 @@ bool sx_script_load(const char* path) {
     }
     char     text[160];
     size_t   room = 0;
-    uint32_t last = 0;
     while (fgets(text, sizeof(text), f) != NULL) {
         line_t   l  = {0};
         unsigned ms = 0;
         if (text[0] == '#' || sscanf(text, "%u %7s %d %d", &ms, l.what, &l.a, &l.b) < 2) {
             continue;
         }
-        l.ms = last = text[0] == '+' ? last + ms : ms;
+        l.ms    = ms;
+        l.after = text[0] == '+';
         if (count == room) {
             room         = room ? room * 2 : 64;
             line_t* more = realloc(lines, room * sizeof(*lines));
@@ -64,7 +65,18 @@ static bool bot_event(uint32_t now_ms, sxp_event_t* ev) {
     return false;
 }
 
+static uint32_t first_poll, line_ran;
+
+static bool due(uint32_t now_ms) {
+    const line_t* l = &lines[next];
+    return now_ms - (l->after ? line_ran : first_poll) >= l->ms;
+}
+
 bool sx_script_poll(uint32_t now_ms, sxp_event_t* ev) {
+    if (first_poll == 0) {
+        first_poll = line_ran = now_ms | 1;
+        return false;
+    }
     if (release_key != 0 && (int32_t)(now_ms - release_at) >= 0) {
         *ev         = (sxp_event_t){.type = SXP_KEY_UP, .code = release_key};
         release_key = 0;
@@ -76,8 +88,9 @@ bool sx_script_poll(uint32_t now_ms, sxp_event_t* ev) {
         click = false;
         return true;
     }
-    while (release_key == 0 && next < count && lines[next].ms <= now_ms) {
+    while (release_key == 0 && next < count && due(now_ms)) {
         const line_t* l = &lines[next++];
+        line_ran        = now_ms;
         *ev             = (sxp_event_t){.type = SXP_NONE, .code = (uint32_t)l->a, .x = l->a, .y = l->b};
         if (strcmp(l->what, "key") == 0) {
             ev->type    = SXP_KEY_DOWN;
