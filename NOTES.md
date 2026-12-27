@@ -42,7 +42,7 @@ The scout had 6 to 14 M at 640x480 for upstream's own SDL drawing.
 
 - Heap, 32-bit build, at most 9.1 MB at a picture. The badge adds three pictures
   (2.3 MB) and stacks.
-- App: 883,536 bytes (release), 1,050,336 (with log).
+- App: 883,616 bytes (release), 1,050,400 (with log).
 - Internal RAM: static data 36 KB; all of `malloc` goes to PSRAM.
 
 ## Tested on a PC
