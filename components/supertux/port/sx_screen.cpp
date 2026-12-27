@@ -16,9 +16,6 @@
 #include "sx_platform.h"
 #include "sx_stats.h"
 
-// 60 pictures a second at most.
-#define PICTURE_US 16667
-
 void clearscreen(int r, int g, int b) {
     sx_draw_fill(0, 0, screen->w, screen->h, r, g, b, 255);
 }
@@ -45,18 +42,19 @@ void flipscreen(void) {
     // A steady pace: a picture that is late does not make the next ones early.
     const uint32_t spent = sxp_micros() - done;
     uint32_t       wait  = sxp_micros() - last;
-    while (wait < PICTURE_US) {
-        sxp_delay_ms((PICTURE_US - wait + 999) / 1000);
+    const uint32_t pace  = sxp_pace_us();
+    while (wait < pace) {
+        sxp_delay_ms((pace - wait + 999) / 1000);
         wait = sxp_micros() - last;
     }
-    last = wait < 2 * PICTURE_US ? last + PICTURE_US : sxp_micros();
+    last = wait < 2 * pace ? last + pace : sxp_micros();
 
     const uint32_t start = sxp_micros();
-    uint16_t*      out   = sxp_picture();
+    uint16_t*      out   = sxp_picture(screen->w);
     const uint32_t from  = sxp_micros();
     sx_draw_render(out);
     const uint32_t to = sxp_micros();
-    sxp_present(out, screen->w, screen->h);
+    sxp_present(out, screen->w);
     const unsigned count = sx_draw_clear();
     done                 = sxp_micros();
     sx_count_frame(spent, to - from, from - start + done - to, count);

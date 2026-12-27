@@ -120,8 +120,10 @@ static void fill(int16_t* out, int frames) {
     while (frames > 0) {
         const int n = frames < BLOCK ? frames : BLOCK;
         play_piece(playing, music, n);
+        // The Ogg files are mastered 3 dB louder than the modules come out.
+        const int part = playing != NULL && playing->ogg != NULL ? 17 : 24;  // of 32
         for (int i = 0; i < 2 * n; i++) {
-            sum[i] = music[i] * 3 / 4;
+            sum[i] = music[i] * part / 32;
         }
         for (int c = 0; c < CHANNELS; c++) {
             channel_t* const h = &channels[c];
@@ -131,8 +133,8 @@ static void fill(int16_t* out, int frames) {
                     h->chunk = NULL;
                     break;
                 }
-                const int32_t part = (int32_t)((uint32_t)h->at >> 24);
-                const int32_t v = (h->chunk->samples[at] * (256 - part) + h->chunk->samples[at + 1] * part) >> 8;
+                const int32_t between = (int32_t)((uint32_t)h->at >> 24);
+                const int32_t v = (h->chunk->samples[at] * (256 - between) + h->chunk->samples[at + 1] * between) >> 8;
                 sum[2 * i] += (v * h->left) >> 8;
                 sum[2 * i + 1] += (v * h->right) >> 8;
                 h->at += h->step;

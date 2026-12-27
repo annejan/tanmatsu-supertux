@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 // (Relicensed from GPL-2.0-or-later to MIT by its author for this port.)
 //
-// From tanmatsu-openttd's ottd_screen.c, but into a picture that lies as the
-// player sees it.
+// From tanmatsu-openttd's ottd_screen.c, but for a picture that is turned as
+// the panel is.
 
 #include "sx_text.h"
 
@@ -27,7 +27,7 @@ static uint16_t* out;
 static void fill(int x0, int y0, int w, int h, uint16_t colour) {
     for (int y = y0 < 0 ? 0 : y0; y < y0 + h && y < SXP_MAX_H; y++) {
         for (int x = x0 < 0 ? 0 : x0; x < x0 + w && x < SXP_MAX_W; x++) {
-            out[y * SXP_MAX_W + x] = colour;
+            out[x * SXP_MAX_H + SXP_MAX_H - 1 - y] = colour;
         }
     }
 }

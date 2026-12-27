@@ -245,6 +245,8 @@ void sx_settings_read();
                      level->ia_tiles")
 
     # ---- menu.cpp
+    # The picture's own pace is enough (port/sx_screen.cpp).
+    sx_change(${new}/menu.cpp "    SDL_Delay(25);" "")
     # In the middle of the picture, also after its size changed.
     sx_change(${new}/menu.cpp "  int menu_height = get_height();
   int menu_width  = get_width();
@@ -316,6 +318,8 @@ void sx_settings_read();
   int x,y,w,h;")
 
     # ---- text.cpp
+    # The picture's own pace is enough (port/sx_screen.cpp).
+    sx_change(${new}/text.cpp "      SDL_Delay(10);" "")
     sx_change(${new}/text.cpp "#include \"globals.h\"" "#include \"globals.h\"
 #include \"sx_engine.h\"")
     sx_change(${new}/text.cpp "  SDL_Surface *conv;" "")

@@ -8,6 +8,12 @@
 
 #include "sx_platform.h"
 
+// The panel stands on its side: its lines are the columns of the picture, and
+// begin at the picture's bottom. Everything below lies as the panel does, so
+// that a finished strip is a plain copy: the pixel (x, y) of a picture of h
+// lines is pixel h - 1 - y of line x. Only the functions of sx_draw.h take
+// places as the player sees them.
+//
 // A sprite is cut in columns of 32 pixels, so that a part of a wide sheet
 // (a letter) starts near its place. Each line of a column is a row of spans:
 //   how many pixels to skip | how many follow, plus MIXED
@@ -18,7 +24,7 @@
 
 struct sx_sprite {
     struct sx_sprite* next_dead;
-    int               w, h;
+    int               w, h;  // turned: w is the height of the picture
     size_t            bytes;
     uint32_t*         lines;  // per column, per line: where the spans start; NULL: solid
     uint16_t*         data;
@@ -79,14 +85,24 @@ static size_t encode(const uint8_t* p, int n, bool shadow, uint16_t* out) {
     return used + 1;
 }
 
-sx_sprite_t* sx_sprite_make(const uint8_t* rgba, int stride, int w, int h, int how) {
+// Pixels `from` to `from` + n of a line of the turned picture.
+static void turned(uint8_t* out, const uint8_t* rgba, int stride, int w, int line, int from, int n) {
+    const uint8_t* p = rgba + 4 * ((ptrdiff_t)(w - 1 - from) * stride + line);
+    for (int i = 0; i < n; i++, p -= 4 * (ptrdiff_t)stride) {
+        memcpy(out + 4 * i, p, 4);
+    }
+}
+
+sx_sprite_t* sx_sprite_make(const uint8_t* rgba, int stride, int picture_w, int picture_h, int how) {
+    const int  w = picture_h, h = picture_w;
+    uint8_t    part[COLUMN * 4];
     const bool shadow = (how & SX_SHADOW) != 0;
     bool       solid  = (how & SX_SOLID) != 0;
     const bool dither = solid;
     if (!solid && !shadow) {
         solid = true;
-        for (int y = 0; y < h && solid; y++) {
-            for (int x = 0; x < w && solid; x++) {
+        for (int y = 0; y < picture_h && solid; y++) {
+            for (int x = 0; x < picture_w && solid; x++) {
                 solid = alpha31(rgba[4 * (y * stride + x) + 3]) == 31;
             }
         }
@@ -99,7 +115,8 @@ sx_sprite_t* sx_sprite_make(const uint8_t* rgba, int stride, int w, int h, int h
         for (int c = 0; c < columns; c++) {
             const int n = c == columns - 1 ? w - c * COLUMN : COLUMN;
             for (int y = 0; y < h; y++) {
-                pixels += encode(rgba + 4 * (y * stride + c * COLUMN), n, shadow, NULL);
+                turned(part, rgba, stride, w, y, c * COLUMN, n);
+                pixels += encode(part, n, shadow, NULL);
             }
         }
     }
@@ -111,10 +128,15 @@ sx_sprite_t* sx_sprite_make(const uint8_t* rgba, int stride, int w, int h, int h
     *s      = (sx_sprite_t){.w = w, .h = h, .bytes = bytes};
     s->data = (uint16_t*)((uint8_t*)(s + 1) + lines * sizeof(uint32_t));
     if (solid) {
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                const uint8_t* q     = rgba + 4 * (y * stride + x);
-                s->data[y * w + x] = dither ? dithered(q[0], q[1], q[2], x, y) : to565(q[0], q[1], q[2]);
+        for (int c = 0; c < columns; c++) {
+            const int from = c * COLUMN, n = c == columns - 1 ? w - from : COLUMN;
+            for (int y = 0; y < h; y++) {
+                turned(part, rgba, stride, w, y, from, n);
+                for (int x = 0; x < n; x++) {
+                    const uint8_t* q = part + 4 * x;
+                    s->data[y * w + from + x] =
+                        dither ? dithered(q[0], q[1], q[2], y, w - 1 - from - x) : to565(q[0], q[1], q[2]);
+                }
             }
         }
         return s;
@@ -125,7 +147,8 @@ sx_sprite_t* sx_sprite_make(const uint8_t* rgba, int stride, int w, int h, int h
         const int n = c == columns - 1 ? w - c * COLUMN : COLUMN;
         for (int y = 0; y < h; y++) {
             s->lines[c * h + y] = (uint32_t)at;
-            at += encode(rgba + 4 * (y * stride + c * COLUMN), n, shadow, s->data + at);
+            turned(part, rgba, stride, w, y, c * COLUMN, n);
+            at += encode(part, n, shadow, s->data + at);
         }
     }
     return s;
@@ -141,11 +164,11 @@ void sx_sprite_free(sx_sprite_t* s) {
 }
 
 int sx_sprite_w(const sx_sprite_t* s) {
-    return s->w;
+    return s->h;
 }
 
 int sx_sprite_h(const sx_sprite_t* s) {
-    return s->h;
+    return s->w;
 }
 
 size_t sx_sprite_bytes(const sx_sprite_t* s) {
@@ -156,7 +179,7 @@ size_t sx_sprite_bytes(const sx_sprite_t* s) {
 
 typedef struct {
     const sx_sprite_t* sprite;  // NULL: a fill, or a gradient
-    int16_t            x0, y0, x1, y1;
+    int16_t            x0, y0, x1, y1;  // turned
     int16_t            sx, sy;  // in the sprite, of the place x0, y0
     uint16_t           colour;
     uint8_t            alpha;  // of 32
@@ -165,17 +188,18 @@ typedef struct {
 
 static command_t* list;
 static unsigned   count, room;
-static int        width = SXP_MAX_W, height = SXP_MAX_H;
+static int        width = SXP_MAX_H, height = SXP_MAX_W;  // turned
 static int        colours[2][3];  // of the gradient; a picture has one at most
 
 void sx_draw_size(int w, int h) {
-    width  = w;
-    height = h;
+    width  = h;
+    height = w;
     count  = 0;
 }
 
-// Cuts the place to the picture. NULL: nothing is left of it.
-static command_t* add(int x, int y, int w, int h) {
+// Turns the place, and cuts it to the picture. NULL: nothing is left of it.
+static command_t* add(int picture_x, int picture_y, int picture_w, int picture_h) {
+    const int x = width - picture_y - picture_h, y = picture_x, w = picture_h, h = picture_w;
     const int x0 = x < 0 ? 0 : x, y0 = y < 0 ? 0 : y;
     const int x1 = x + w > width ? width : x + w, y1 = y + h > height ? height : y + h;
     if (x0 >= x1 || y0 >= y1) {
@@ -216,13 +240,13 @@ void sx_draw_sprite(const sx_sprite_t* s, int sx, int sy, int x, int y, int w, i
         h += sy;
         sy = 0;
     }
-    w            = w > s->w - sx ? s->w - sx : w;
-    h            = h > s->h - sy ? s->h - sy : h;
+    w            = w > s->h - sx ? s->h - sx : w;
+    h            = h > s->w - sy ? s->w - sy : h;
     command_t* c = add(x, y, w, h);
     if (c != NULL) {
         c->sprite = s;
-        c->sx     = (int16_t)(c->sx + sx);
-        c->sy     = (int16_t)(c->sy + sy);
+        c->sx     = (int16_t)(c->sx + s->w - sy - h);
+        c->sy     = (int16_t)(c->sy + sx);
         c->alpha  = alpha32(alpha);
     }
 }
@@ -326,33 +350,32 @@ static void spans(uint16_t* out, const uint16_t* d, int left, int right, uint32_
     }
 }
 
-static void gradient_line(uint16_t* out, int y) {
-    // The engine's own: a colour for each pair of lines.
-    const int at = y & ~1;
-    int       rgb[3];
-    for (int i = 0; i < 3; i++) {
-        rgb[i] = colours[0][i] + (colours[1][i] - colours[0][i]) * at / height;
-        rgb[i] = rgb[i] < 0 ? 0 : (rgb[i] > 255 ? 255 : rgb[i]);
+// The gradient goes along a line and repeats after four of them.
+static uint16_t gradient[4][SXP_MAX_H];
+
+static void make_gradient(void) {
+    static int made[2][3], made_width;
+    if (made_width == width && memcmp(made, colours, sizeof(made)) == 0) {
+        return;
     }
-    uint16_t four[4];
-    for (int x = 0; x < 4; x++) {
-        four[x] = dithered(rgb[0], rgb[1], rgb[2], x, y);
-    }
-    // Four pixels at a time, as two words: `width` is a multiple of 8.
-    uint32_t two[2];
-    memcpy(two, four, sizeof(two));
-    uint32_t* o = (uint32_t*)(void*)out;
-    for (int x = 0; x < width; x += 8, o += 4) {
-        o[0] = two[0];
-        o[1] = two[1];
-        o[2] = two[0];
-        o[3] = two[1];
+    memcpy(made, colours, sizeof(made));
+    made_width = width;
+    for (int x = 0; x < width; x++) {
+        // The engine's own: a colour for each pair of the picture's lines.
+        const int line = width - 1 - x, at = line & ~1;
+        int       rgb[3];
+        for (int i = 0; i < 3; i++) {
+            rgb[i] = colours[0][i] + (colours[1][i] - colours[0][i]) * at / width;
+            rgb[i] = rgb[i] < 0 ? 0 : (rgb[i] > 255 ? 255 : rgb[i]);
+        }
+        for (int y = 0; y < 4; y++) {
+            gradient[y][x] = dithered(rgb[0], rgb[1], rgb[2], y, line);
+        }
     }
 }
 
-static uint16_t* target;
-
-static void draw_command(const command_t* c, int top, int bottom) {
+// `target` is where line 0 would be.
+static void draw_command(const command_t* c, uint16_t* target, int top, int bottom) {
     const int y0 = c->y0 > top ? c->y0 : top, y1 = c->y1 < bottom ? c->y1 : bottom;
     if (y0 >= y1) {
         return;
@@ -363,7 +386,7 @@ static void draw_command(const command_t* c, int top, int bottom) {
     if (s == NULL) {
         for (int y = y0; y < y1; y++) {
             if (c->gradient) {
-                gradient_line(target + y * width, y);
+                memcpy(target + y * width, gradient[y & 3], (size_t)width * 2);
             } else {
                 fill_line(target + y * width + c->x0, n, c->colour, alpha);
             }
@@ -397,39 +420,65 @@ static void draw_command(const command_t* c, int top, int bottom) {
     }
 }
 
-#define STRIP 48
+// As many lines as a tile has; on the badge a strip is in internal RAM.
+#define STRIP 32
 
-static bool covered;
+static uint16_t* strips[2];  // one for each core
+static uint16_t* picture;
+static bool      covered, direct;
+
+void sx_draw_direct(bool on) {
+    direct = on;
+}
 
 // Whether the first things, side by side from the left, fill the picture: a
 // background is two halves. Else black is under them.
 static bool covers(void) {
     int to = 0;
-    for (unsigned i = 0; i < count && to < width; i++) {
+    for (unsigned i = 0; i < count && to < height; i++) {
         const command_t* c = &list[i];
-        if (c->x0 != to || c->y0 != 0 || c->y1 != height || c->alpha != 32 ||
+        if (c->y0 != to || c->x0 != 0 || c->x1 != width || c->alpha != 32 ||
             (c->sprite != NULL && c->sprite->lines != NULL)) {
             return false;
         }
-        to = c->x1;
+        to = c->y1;
     }
-    return to >= width;
+    return to >= height;
 }
 
-static void draw_strip(int number) {
+static void draw_strip(int number, int worker) {
     const int top    = number * STRIP;
     const int bottom = top + STRIP > height ? height : top + STRIP;
+    // The picture is in PSRAM. Things lie on top of each other in it, so it
+    // is written once, from a strip that is ready.
+    uint16_t* const out    = picture + top * width;
+    uint16_t* const strip  = direct || strips[worker] == NULL ? out : strips[worker];
+    const size_t    bytes  = (size_t)(bottom - top) * (size_t)width * 2;
+    uint16_t* const target = strip - top * width;
     if (!covered) {
-        memset(target + top * width, 0, (size_t)(bottom - top) * (size_t)width * 2);
+        memset(strip, 0, bytes);
     }
     for (unsigned i = 0; i < count; i++) {
-        draw_command(&list[i], top, bottom);
+        draw_command(&list[i], target, top, bottom);
+    }
+    if (strip != out) {
+        memcpy(out, strip, bytes);
     }
 }
 
 void sx_draw_render(uint16_t* out) {
-    target  = out;
+    if (strips[0] == NULL) {
+        for (int i = 0; i < 2; i++) {
+            strips[i] = sxp_fast_memory(STRIP * SXP_MAX_H * 2);
+        }
+    }
+    picture = out;
     covered = covers();
+    for (unsigned i = 0; i < count; i++) {
+        if (list[i].gradient) {
+            make_gradient();
+        }
+    }
     sxp_parallel(draw_strip, (height + STRIP - 1) / STRIP);
 }
 

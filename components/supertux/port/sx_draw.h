@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: MIT
 //
 // The renderer: sprites in RGB565 with 5 bits of transparency, a list of what
-// one picture shows, and the drawing of that list in strips that fit in the
-// cache, on both cores.
+// one picture shows, and the drawing of that list in strips, on both cores.
 
 #pragma once
 
@@ -38,8 +37,11 @@ void sx_draw_sprite(const sx_sprite_t* s, int sx, int sy, int x, int y, int w, i
 void sx_draw_fill(int x, int y, int w, int h, int r, int g, int b, int alpha);
 void sx_draw_gradient(const int top[3], const int bottom[3]);
 
-// Draws the list into `out`, lines `w` pixels apart. The list stays.
+// Draws the list into `out`, turned as the panel is: the picture's columns
+// are the lines, each from the bottom up (sx_platform.h). The list stays.
 void sx_draw_render(uint16_t* out);
+// For a measurement: no strips in internal RAM.
+void sx_draw_direct(bool on);
 // The list as a picture of its own, for a dialog on top of it.
 sx_sprite_t* sx_draw_capture(void);
 // An empty list, and the freed sprites go. Returns how long the list was.

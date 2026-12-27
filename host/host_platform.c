@@ -102,8 +102,22 @@ static void finish(void) {
     _exit(0);
 }
 
-uint16_t* sxp_picture(void) {
+uint16_t* sxp_picture(int w) {
+    (void)w;
     return buffer;
+}
+
+uint32_t sxp_pace_us(void) {
+    return 16667;
+}
+
+void* sxp_fast_memory(size_t bytes) {
+    return aligned_alloc(128, bytes);
+}
+
+// The pixel of the picture as the player sees it.
+static uint16_t pixel(int x, int y) {
+    return buffer[x * SXP_MAX_H + SXP_MAX_H - 1 - y];
 }
 
 static void take_shot(void) {
@@ -113,7 +127,7 @@ static void take_shot(void) {
     if (f != NULL) {
         fprintf(f, "P6\n%d %d\n255\n", shown_w, shown_h);
         for (int i = 0; i < shown_w * shown_h; i++) {
-            const uint16_t p      = buffer[i];
+            const uint16_t p      = pixel(i % shown_w, i / shown_w);
             const uint8_t  rgb[3] = {(uint8_t)((p >> 11) * 255 / 31), (uint8_t)(((p >> 5) & 63) * 255 / 63),
                                      (uint8_t)((p & 31) * 255 / 31)};
             fwrite(rgb, 1, 3, f);
@@ -123,7 +137,9 @@ static void take_shot(void) {
     printf("host: %u ms: %s\n", sxp_ticks_ms(), name);
 }
 
-void sxp_present(const uint16_t* p, int w, int h) {
+void sxp_present(uint16_t* p, int w) {
+    (void)p;
+    const int h = SXP_MAX_H;
     frames++;
     if (fast) {
         fast_us += frame_us;
@@ -135,7 +151,7 @@ void sxp_present(const uint16_t* p, int w, int h) {
     if (sums) {
         uint32_t sum = 2166136261u;
         for (int i = 0; i < w * h; i++) {
-            sum = (sum ^ p[i]) * 16777619u;
+            sum = (sum ^ pixel(i % w, i / w)) * 16777619u;
         }
         printf("sum %u %08x\n", sxp_ticks_ms(), sum);
     }
@@ -144,24 +160,23 @@ void sxp_present(const uint16_t* p, int w, int h) {
 }
 
 // Two threads that take the next strip, as the badge's two cores do.
-static void (*job)(int);
+static void (*job)(int, int);
 static atomic_int job_next;
 static int        job_count;
 
 static void* work(void* arg) {
-    (void)arg;
     for (int i; (i = atomic_fetch_add(&job_next, 1)) < job_count;) {
-        job(i);
+        job(i, arg != NULL);
     }
     return NULL;
 }
 
-void sxp_parallel(void (*fn)(int number), int count) {
+void sxp_parallel(void (*fn)(int number, int worker), int count) {
     job       = fn;
     job_count = count;
     atomic_store(&job_next, 0);
     pthread_t other;
-    const bool two = threads && pthread_create(&other, NULL, work, NULL) == 0;
+    const bool two = threads && pthread_create(&other, NULL, work, (void*)&job_next) == 0;
     work(NULL);
     if (two) {
         pthread_join(other, NULL);

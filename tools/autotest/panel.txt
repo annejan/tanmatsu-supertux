@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
+#
+# How many pictures reach the panel, about 110 s: the title, the map, level 1
+# with the bot, once with strips in internal RAM and once drawn straight into
+# the panel's buffer ("direct"), then 640 wide, and the credits. No shot
+# lies in a stretch that is measured: writing one takes a second. Read
+# "the panel: N pictures in M refreshes" in the log. It plays in save slot 5:
+# keep a copy of /sd/supertux/save and config first.
+12000 shot
+# slot 5
++200 key 40
++800 key 82
++300 key 82
++300 key 40
++4000 key 41
++9000 shot
++500 key 81
++2500 key 40
++3500 lives 90
++100 star 200
++100 bot 1
++17000 direct 1
++17000 direct 0
++200 shot
++500 key 62
++11000 shot
++300 key 62
++300 bot 0
+# leave the level, then the map
++300 key 41
++800 key 82
++300 key 40
++3000 key 41
++800 key 82
++300 key 40
+# the credits
++4000 key 82
++300 key 82
++300 key 40
++11000 shot
++300 key 41
++1000 quit

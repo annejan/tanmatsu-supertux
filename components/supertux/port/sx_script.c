@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "sx_app.h"
+#include "sx_draw.h"
 
 typedef struct {
     uint32_t ms;
@@ -114,6 +115,8 @@ bool sx_script_poll(uint32_t now_ms, sxp_event_t* ev) {
             return false;  // of the picture before the next line's event
         } else if (strcmp(l->what, "end") == 0) {
             ended = true;
+        } else if (strcmp(l->what, "direct") == 0) {
+            sx_draw_direct(l->a != 0);
         } else if (strcmp(l->what, "bot") == 0) {
             bot = l->a != 0;
         } else {

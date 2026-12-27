@@ -53,7 +53,7 @@ void app_main(void) {
         .display =
             {
                 .requested_color_format = BSP_DISPLAY_COLOR_FORMAT_16_565RGB,
-                .num_fbs                = 2,  // the PPA draws into one while the other is on screen
+                .num_fbs                = 3,  // on screen, next, and the one that is drawn (sx_panel.c)
             },
     };
     esp_err_t res = bsp_device_initialize(&bsp_configuration);

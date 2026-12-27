@@ -37,13 +37,21 @@ typedef struct {
     int              x, y;
 } sxp_event_t;
 
-// A picture of SXP_MAX_W x SXP_MAX_H RGB565 pixels that nothing reads now.
-uint16_t* sxp_picture(void);
-// Shows the left w pixels and top h lines of it, lines w pixels apart.
-void sxp_present(const uint16_t* picture, int w, int h);
+// Room for a picture w pixels wide and SXP_MAX_H high that nothing shows now,
+// in RGB565. It is turned as the panel is: the pixel (x, y) is at
+// x * SXP_MAX_H + SXP_MAX_H - 1 - y.
+uint16_t* sxp_picture(int w);
+// Shows it.
+void sxp_present(uint16_t* picture, int w);
+// How long a picture is on the screen at least, in microseconds. Zero: the
+// wait in sxp_present() sets the pace.
+uint32_t sxp_pace_us(void);
+// Fast memory for what is drawn into. NULL: there is none.
+void* sxp_fast_memory(size_t bytes);
 
-// Calls fn(0) to fn(count - 1), on more than one core where there is one.
-void sxp_parallel(void (*fn)(int number), int count);
+// Calls fn(0, worker) to fn(count - 1, worker), on two cores where there are
+// two. `worker` is 0 or 1 and says which one.
+void sxp_parallel(void (*fn)(int number, int worker), int count);
 // Calls fn once, on a thread of its own, while the game goes on.
 void sxp_background(void (*fn)(void));
 

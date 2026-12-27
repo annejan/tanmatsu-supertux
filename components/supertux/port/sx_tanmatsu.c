@@ -28,13 +28,13 @@
 #include "sx_app.h"
 #include "sx_image.h"
 #include "sx_input.h"
+#include "sx_panel.h"
 #include "sx_platform.h"
 #include "sx_script.h"
 #include "sx_stats.h"
 #include "sx_text.h"
 #include "tpk_audio.h"
 #include "tpk_crashlog.h"
-#include "tpk_display.h"
 #include "tpk_heartbeat.h"
 #include "tpk_profiler.h"
 #include "tpk_sdlog.h"
@@ -51,12 +51,11 @@ static TaskHandle_t      game_handle, leave_handle, worker_handle;
 static SemaphoreHandle_t audio_mutex, file_mutex, worker_done;
 static atomic_bool       quit_asked;
 static bool              display_ready, scripted;
-static uint16_t*         pictures[3];  // one on its way to the panel, one waiting, one to draw into
-static int               picture_number, shots;
+static int               shots;
 
 static struct {
     const uint16_t* pixels;
-    int             w, h;
+    int             w;
 } on_screen;
 
 static void __attribute__((noreturn)) quit_to_launcher(void) {
@@ -77,7 +76,7 @@ static void __attribute__((noreturn)) quit_to_launcher(void) {
     // the sound, the last picture, USB.
     tpk_audio_stop();
     if (display_ready) {
-        tpk_display_present_wait_ms(500);
+        sx_panel_settle(500);
     }
     sx_input_stop();
     if (badge_hid_deinit() == ESP_OK) {
@@ -94,20 +93,16 @@ static void __attribute__((noreturn)) quit_to_launcher(void) {
 // The port's own screens
 
 bool sx_tanmatsu_display(void) {
-    for (int i = 0; i < 3; i++) {
-        pictures[i] = tpk_display_alloc_buffer(SXP_MAX_W, SXP_MAX_H);
-    }
-    display_ready = pictures[0] != NULL && pictures[1] != NULL && pictures[2] != NULL &&
-                    tpk_display_init(SXP_MAX_W, SXP_MAX_H) == ESP_OK;
+    display_ready = sx_panel_init();
     return display_ready;
 }
 
 void sx_tanmatsu_text(const char* message, const char* footer) {
     if (display_ready) {
-        uint16_t* p = sxp_picture();
+        uint16_t* p = sxp_picture(SXP_MAX_W);
         sx_text_screen(p, message, footer);
-        sxp_present(p, SXP_MAX_W, SXP_MAX_H);
-        tpk_display_present_wait_ms(500);
+        sxp_present(p, SXP_MAX_W);
+        sx_panel_settle(500);
     }
 }
 
@@ -171,13 +166,13 @@ static void game_task(void* arg) {
 
 // Two cores draw: this task, on core 1, and the game's. Each takes the next
 // strip that is not taken.
-static void (*job)(int number);
+static void (*job)(int number, int worker);
 static atomic_int job_next;
 static int        job_count;
 
-static void work(void) {
+static void work(int worker) {
     for (int i; (i = atomic_fetch_add(&job_next, 1)) < job_count;) {
-        job(i);
+        job(i, worker);
     }
 }
 
@@ -185,19 +180,19 @@ static void worker_task(void* arg) {
     (void)arg;
     for (;;) {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
-        work();
+        work(1);
         xSemaphoreGive(worker_done);
     }
 }
 
-void sxp_parallel(void (*fn)(int number), int count) {
+void sxp_parallel(void (*fn)(int number, int worker), int count) {
     job       = fn;
     job_count = count;
     atomic_store(&job_next, 0);
     if (worker_handle != NULL) {
         xTaskNotifyGive(worker_handle);
     }
-    work();
+    work(0);
     if (worker_handle != NULL) {
         xSemaphoreTake(worker_done, portMAX_DELAY);
     }
@@ -236,17 +231,22 @@ static void extra(char* text, size_t size) {
     }
     last_total = total;
 #endif
-    tpk_display_stats_t d;
-    tpk_display_get_stats(&d);
+    static uint32_t  last_shown, last_refreshes;
+    sx_panel_stats_t d;
+    sx_panel_stats(&d);
+    const uint32_t panel_shown = d.shown - last_shown, refreshes = d.refreshes - last_refreshes;
+    last_shown                 = d.shown;
+    last_refreshes             = d.refreshes;
     sx_image_stats_t i;
     sx_image_stats(&i);
     snprintf(text, size,
-             "a picture: game %u us, drawing %u us (longest %u), present %u us, %u things; sound %u ms/s, worst "
-             "block %u us, %u frames/s, peak %u; idle %d%% %d%%; shown %u, replaced %u; sprites %u KB, %u decoded",
-             (unsigned)(s.game_us / n), (unsigned)(s.render_us / n), (unsigned)s.render_max,
-             (unsigned)(s.present_us / n), (unsigned)(s.commands / n), (unsigned)(ms ? s.mix_us / ms : 0),
+             "the panel: %u pictures in %u refreshes of %u us; a picture: game %u us, drawing %u us (longest %u), cache %u us, wait %u us, %u things; sound %u ms/s, worst "
+             "block %u us, %u frames/s, peak %u; idle %d%% %d%%; sprites %u KB",
+             (unsigned)panel_shown, (unsigned)refreshes, (unsigned)d.period_us, (unsigned)(s.game_us / n),
+             (unsigned)(s.render_us / n), (unsigned)s.render_max,
+             (unsigned)(d.sync_us / n), (unsigned)(d.wait_us / n), (unsigned)(s.commands / n), (unsigned)(ms ? s.mix_us / ms : 0),
              (unsigned)s.mix_worst, (unsigned)(ms ? s.mix_frames * 1000ull / ms : 0), (unsigned)s.mix_peak, idle[0],
-             idle[1], (unsigned)d.presented, (unsigned)d.replaced, (unsigned)(i.bytes / 1024), (unsigned)i.decoded);
+             idle[1], (unsigned)(i.bytes / 1024));
 }
 
 // The power button. The game gets a quit request, saves and ends. A game that
@@ -314,28 +314,61 @@ void sx_tanmatsu_start(void) {
 
 // sx_platform.h
 
-uint16_t* sxp_picture(void) {
-    // Of three pictures one is always free: a picture that still waits for
-    // the panel is replaced by a newer one.
-    for (;;) {
-        for (int i = 1; i <= 3; i++) {
-            const int next = (picture_number + i) % 3;
-            if (!tpk_display_picture_busy(pictures[next])) {
-                picture_number = next;
-                return pictures[next];
-            }
-        }
-        vTaskDelay(1);
+uint16_t* sxp_picture(int w) {
+    // A narrow picture lies in the middle, with black beside it.
+    static struct {
+        uint16_t* buffer;
+        int       w;
+    } sides[3];
+    uint16_t* p = sx_panel_free();
+    int       i = 0;
+    while (i < 2 && sides[i].buffer != NULL && sides[i].buffer != p) {
+        i++;
     }
+    if (sides[i].buffer != p || sides[i].w != w) {
+        memset(p, 0, SX_PANEL_W * SX_PANEL_H * sizeof(*p));
+        sides[i].buffer = p;
+        sides[i].w      = w;
+    }
+    return p + (SXP_MAX_W - w) / 2 * SX_PANEL_W;
 }
 
-void sxp_present(const uint16_t* picture, int w, int h) {
-    tpk_display_present_async_sized(picture, (size_t)w, (size_t)h, (size_t)w);
+void sxp_present(uint16_t* picture, int w) {
+    sx_panel_show(picture - (SXP_MAX_W - w) / 2 * SX_PANEL_W);
     tpk_heartbeat_frame();
     tpk_crashlog_progress();
     on_screen.pixels = picture;
     on_screen.w      = w;
-    on_screen.h      = h;
+}
+
+uint32_t sxp_pace_us(void) {
+    return 0;
+}
+
+void* sxp_fast_memory(size_t bytes) {
+    void* p = heap_caps_aligned_alloc(128, bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    if (p == NULL) {
+        ESP_LOGW(TAG, "No internal RAM for a strip of %u bytes", (unsigned)bytes);
+    }
+    return p;
+}
+
+// The file that tpk_display_dump() of the port kit writes, for its
+// tools/shot2png.py: "width height", then the lines as the player sees them.
+static bool write_shot(const char* name) {
+    FILE* f = fopen(name, "wb");
+    if (f == NULL) {
+        return false;
+    }
+    bool ok = fprintf(f, "%d %d\n", on_screen.w, SXP_MAX_H) > 0;
+    for (int y = 0; y < SXP_MAX_H && ok; y++) {
+        uint16_t line[SXP_MAX_W];
+        for (int x = 0; x < on_screen.w; x++) {
+            line[x] = on_screen.pixels[x * SX_PANEL_W + SX_PANEL_W - 1 - y];
+        }
+        ok = fwrite(line, sizeof(line[0]), (size_t)on_screen.w, f) == (size_t)on_screen.w;
+    }
+    return fclose(f) == 0 && ok;
 }
 
 static void take_shot(void) {
@@ -345,10 +378,9 @@ static void take_shot(void) {
     char name[80];
     snprintf(name, sizeof(name), SX_DIR "/shot%03d.raw", shots++);
     // Not inside the log call: a release build compiles that out.
-    const esp_err_t err = tpk_display_dump_picture(name, on_screen.pixels, (size_t)on_screen.w, (size_t)on_screen.h,
-                                                   (size_t)on_screen.w, false);
-    ESP_LOGI(TAG, "script: %s %s", name, esp_err_to_name(err));
-    tpk_heartbeat_note("%s %s", name, err == ESP_OK ? "written" : "NOT written");
+    const bool ok = write_shot(name);
+    ESP_LOGI(TAG, "script: %s %s", name, ok ? "written" : "NOT written");
+    tpk_heartbeat_note("%s %s", name, ok ? "written" : "NOT written");
 }
 
 uint32_t sxp_ticks_ms(void) {

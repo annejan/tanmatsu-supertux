@@ -15,11 +15,11 @@ endif()
 
 idf_component_register(
     SRCS ${SX_SRCS} ${SX_CHANGED_SRCS} ${SX_ENGINE_PORT_SRCS} ${SX_PORT_SRCS} ${SX_VORBIS}
-         port/sx_input.c port/sx_tanmatsu.c
+         port/sx_input.c port/sx_panel.c port/sx_tanmatsu.c
     INCLUDE_DIRS port
     PRIV_INCLUDE_DIRS ${SX_INCS}
-    PRIV_REQUIRES esp_timer esp_pm badge-bsp libxmp
-                  tpk_display tpk_audio tpk_sdlog tpk_crashlog tpk_badge_hid tpk_profiler tpk_heartbeat
+    PRIV_REQUIRES esp_timer esp_pm esp_lcd esp_mm badge-bsp libxmp
+                  tpk_audio tpk_sdlog tpk_crashlog tpk_badge_hid tpk_profiler tpk_heartbeat
     LDFRAGMENTS linker.lf
 )
 if(CMAKE_BUILD_EARLY_EXPANSION)
@@ -30,6 +30,13 @@ set_property(SOURCE ${SX_SRCS} ${SX_CHANGED_SRCS} ${SX_ENGINE_PORT_SRCS} APPEND 
 set_property(SOURCE ${SX_VORBIS} APPEND PROPERTY COMPILE_OPTIONS -w)
 set_property(SOURCE ${SX_VORBIS} APPEND PROPERTY COMPILE_DEFINITIONS STB_VORBIS_NO_STDIO STB_VORBIS_NO_PUSHDATA_API)
 set_property(SOURCE ${SX_BASE}/port/sx_image.c APPEND PROPERTY COMPILE_OPTIONS -Wno-unused-function)
+
+# The panel driver has one set of callbacks and the BSP holds it: its
+# registration goes through sx_panel.c. -u pulls that in, also when the BSP is
+# linked before this component.
+target_link_libraries(${COMPONENT_LIB} INTERFACE
+    "-Wl,--wrap=esp_lcd_dpi_panel_register_event_callbacks"
+    "-Wl,-u,__wrap_esp_lcd_dpi_panel_register_event_callbacks")
 
 if(SX_RELEASE)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE SX_RELEASE=1)
