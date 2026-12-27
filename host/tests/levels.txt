@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
+#
 # A new game: the map, three levels, a death, a pause, the menu, every key
 # of the game, and the save.
 1000 key 40

@@ -1,7 +1,7 @@
 {
-  "name": "Titus the Fox",
-  "description": "The platform games Titus the Fox and Moktar on the OpenTitus engine with AdLib music. Keyboard or USB gamepad. Bring your own data - buy the game on GOG and put the folders FOX and MOKTAR in /titus on the SD card.",
-  "repository_url": "https://github.com/annejan/tanmatsu-titus",
+  "name": "SuperTux",
+  "description": "Run and jump with Tux through 26 levels of Antarctica and two bonus islands. SuperTux 0.1.3 with its music. The game data comes along - install to the SD card. Arrows - space to jump - Ctrl to run and shoot. USB gamepad and mouse.",
+  "repository_url": "https://github.com/annejan/tanmatsu-supertux",
   "categories": [
     "games"
   ],
@@ -11,8 +11,8 @@
     "32x32": "icon32.png",
     "64x64": "icon64.png"
   },
-  "author": "Titus Interactive - The OpenTitus team - Tanmatsu port by Anne Jan Brouwer",
-  "license_type": "GPL-3.0-or-later AND GPL-2.0-or-later AND LGPL-2.1-or-later AND MIT AND Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause",
+  "author": "The SuperTux Team - Tanmatsu port by Anne Jan Brouwer",
+  "license_type": "GPL-2.0-or-later AND LGPL-2.1-or-later AND MIT AND Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause",
   "license_file": "LICENSE",
   "application": [
     {
@@ -22,7 +22,14 @@
       "revision": 1,
       "bsp_version": 2,
       "type": "appfs",
-      "executable": "titus.bin"
+      "executable": "supertux.bin",
+      "external_only": true,
+      "assets": [
+        {
+          "source_file": "supertux.zip",
+          "target_file": "supertux.zip"
+        }
+      ]
     }
   ]
 }

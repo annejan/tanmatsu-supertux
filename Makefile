@@ -101,3 +101,30 @@ fullclean: clean
 APP_EXECUTABLE ?= supertux.bin
 
 include port-kit/port-kit.mk
+
+# The package for the app repository, in dist/. DATA_SRC is the folder of the
+# release supertux-0.1.3.tar.gz: its data goes into supertux.zip.
+#   make package DATA_SRC=<supertux-0.1.3>
+#   make install-bundle   puts the package on the SD card, as the launcher does
+DIST := dist/$(APP_SLUG)
+DATA_SRC ?=
+
+.PHONY: package
+package:
+	$(MAKE) build RELEASE=1
+	test -f "$(DATA_SRC)/data/supertux.strf" || { echo "Set DATA_SRC to the folder supertux-0.1.3" >&2; exit 1; }
+	mkdir -p $(DIST)
+	tools/mklicense.sh
+	cp metadata/metadata.json metadata/icon*.png metadata/LICENSE $(DIST)/
+	cp build/$(DEVICE)-release/application.bin $(DIST)/$(APP_EXECUTABLE)
+	python3 -I tools/make-pack.py "$(DATA_SRC)" $(DIST)/supertux.zip
+	ls -l $(DIST)
+
+# "fs mkdir" on a folder that exists makes badgelink wait for a time-out:
+# look first.
+.PHONY: install-bundle
+install-bundle:
+	for dir in /sd/apps $(SD_APP_DIR); do \
+		$(BADGELINK) fs stat $$dir > /dev/null 2>&1 || $(BADGELINK) fs mkdir $$dir; \
+	done
+	for f in $(DIST)/*; do $(BADGELINK) fs upload $(SD_APP_DIR)/$$(basename $$f) $$(realpath $$f) || exit 1; done

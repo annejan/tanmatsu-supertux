@@ -1,38 +1,54 @@
-Titus the Fox (OpenTitus) for Tanmatsu
-======================================
+SuperTux for Tanmatsu
+=====================
 
-This app is built from OpenTitus
-(https://github.com/mynameiswanderson/OpenTitusCEnhanced), a free engine for
-the DOS games Titus the Fox (1992) and Moktar (1991) of Titus. It needs the
-data of the original game, which is not part of this app. The parts have
-these licences. LICENSES/ has every licence text; REUSE.toml and the SPDX
-header of each source file say which file is under which.
+This app is built from SuperTux 0.1.3 (https://www.supertux.org), the free
+jump and run game of 2005. The parts have these licences. LICENSES/ has every
+licence text; REUSE.toml and the SPDX header of each source file say which
+file is under which.
 
-The app as a whole is under the GNU General Public License, version 3 or
-later (LICENSES/GPL-3.0-or-later.txt). Each part keeps its own licence.
+The app is under the GNU General Public License, version 2 or later
+(LICENSES/GPL-2.0-or-later.txt). The app binary also has parts under the
+Apache License 2.0, which goes with version 3 of the GPL: for the binary
+version 3 applies (LICENSES/GPL-3.0-or-later.txt). Each part keeps its own
+licence.
 
-1. OpenTitus (components/titus/opentitus, a git submodule at e7f4e8a) is
-   copyright (C) 2008 - 2011 The OpenTitus team, under the GNU General Public
-   License, version 3 or later (the header of each file). The build changes a
-   copy of seven files (components/titus/sources.cmake). Of its opl/ folder,
-   which is from Chocolate Doom, only the header opl.h is used: copyright (C)
-   2005-2014 Simon Howard, under version 2 or later.
+1. SuperTux (components/supertux/supertux-0.1.3) is copyright (C) 2000-2005
+   Bill Kendrick, Tobias Glaesser, Ingo Ruhnke, Matthias Braun, Ricardo Cruz,
+   Duong-Khang Nguyen, Ryan Flegel and the SuperTux Team, under the GNU
+   General Public License, version 2 or later. The files are as the team
+   released them; the build changes copies of some
+   (components/supertux/sources.cmake). Of these, lispreader.cpp and
+   lispreader.h are copyright (C) 1998-2000 Mark Probst and (C) 2002 Ingo
+   Ruhnke, under the GNU Library General Public License, version 2 or later;
+   version 2.1 is in LICENSES/LGPL-2.1-or-later.txt.
 
-2. The AdLib emulator (components/titus/opl2) is copyright (C) 2002-2010 The
-   DOSBox Team, originally based on ADLIBEMU.C, copyright (C) 1998-2001 Ken
-   Silverman, under the GNU Lesser General Public License, version 2.1 or
-   later. It is changed: it counts with float and not with double.
+2. The game's data, supertux.zip, has the data files of the same release and
+   its files COPYING, AUTHORS and CREDITS, which name who made what. The team
+   released the whole game under the GNU General Public License: graphics by
+   Ingo Ruhnke, Christopher Webber and others, levels by Marek Moeckel, Ingo
+   Ruhnke and others, music by Marek Moeckel, Mystical and Mortimer Twang. The
+   source of all data is the release itself, supertux-0.1.3.tar.gz;
+   tools/make-pack.py makes supertux.zip of it.
 
-3. tanmatsu-port-kit (port-kit, a git submodule) is copyright (c) 2026
+3. libxmp (components/libxmp/libxmp, a git submodule) is copyright (C)
+   1996-2026 Claudio Matsuoka and Hipolito Carraro Jr, under the MIT licence.
+
+4. stb_image and stb_vorbis (components/supertux/stb) are copyright (c) 2017
+   Sean Barrett, under the MIT licence or in the public domain.
+
+5. tanmatsu-port-kit (port-kit, a git submodule) is copyright (c) 2026
    Anne Jan Brouwer. The SPDX header of each of its files gives the
    licence: MIT, BSD-2-Clause, or Unlicense OR CC0-1.0.
 
-4. The Tanmatsu port (main, host, components/titus/port and shim, the build
+6. The Tanmatsu port (main, host, components/supertux/port and shim, the build
    files and tools) is copyright (c) 2026 Anne Jan Brouwer. The SPDX header
-   of each file gives its licence: MIT or CC0-1.0, and GPL-3.0-or-later for
-   components/titus/sources.cmake, which quotes the engine. The icons are original art, under the MIT licence.
+   of each file gives its licence: MIT or CC0-1.0, and GPL-2.0-or-later for
+   the files that work with the engine's own types or quote it. The letters
+   of the start and error screens are unscii-16 by Viznut
+   (http://viznut.fi/unscii/), in the public domain. The icons are original
+   art, under the MIT licence.
 
-5. The app binary also has these libraries in it. They are not in this
+7. The app binary also has these libraries in it. They are not in this
    repository: the build gets them from ESP-IDF and from the component
    registry (dependencies.lock has the versions).
    - ESP-IDF v6.0.2 and the Espressif components for USB and the display
@@ -43,10 +59,7 @@ later (LICENSES/GPL-3.0-or-later.txt). Each part keeps its own licence.
      panel and the coprocessor: copyright (c) 2025 Nicolai Electronics,
      badge-bsp also (c) 2024 Orange-Murker, under the MIT licence.
    - hid-host: copyright (c) 2026 Anne Jan Brouwer, under the MIT licence.
-   - pax-gfx: copyright (c) 2021-2026 Julian Scheffers, under the MIT
-     licence.
    - bmi270: copyright (c) 2025 Nicolai Electronics and (c) 2023 Bosch
      Sensortec GmbH, under the BSD 3-Clause licence.
 
-Titus the Fox and Moktar are the property of their owners. This port is not
-made, endorsed or supported by them or by the OpenTitus developers.
+This port is not made, endorsed or supported by the SuperTux Team.

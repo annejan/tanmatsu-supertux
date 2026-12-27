@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Anne Jan Brouwer
+# SPDX-License-Identifier: MIT
+#
 # A gamepad and a mouse. Pad: A 1, B 2, X 4, Y 8, Start 16, Back 32, up 1024,
 # down 2048, left 4096, right 8192.
 # The mouse: the pointer, a click on Options, on Wide picture, right button.
