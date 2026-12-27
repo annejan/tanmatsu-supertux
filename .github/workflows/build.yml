@@ -19,7 +19,8 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
-    container: espressif/idf:v6.0.2
+    # A mirror of Docker Hub: its limit on downloads failed other ports.
+    container: mirror.gcr.io/espressif/idf:v6.0.2
     strategy:
       fail-fast: false
       matrix:
