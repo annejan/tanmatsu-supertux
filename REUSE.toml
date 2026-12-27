@@ -19,6 +19,7 @@ path = [
     "esp_idf_project_configuration.json",
     "README.md",
     "NOTES.md",
+    "data/README.md",
     "CHANGELOG.md",
     "docs/**",
     "REUSE.toml",
@@ -72,6 +73,55 @@ path = "components/supertux/stb/**"
 precedence = "override"
 SPDX-FileCopyrightText = "2017 Sean Barrett"
 SPDX-License-Identifier = "MIT OR Unlicense"
+
+# Later sounds of the SuperTux Team: data/README.md has the source of each.
+[[annotations]]
+path = ["data/sounds/jump.wav", "data/sounds/bigjump.wav", "data/sounds/skid.wav", "data/sounds/distro.wav", "data/sounds/excellent.wav", "data/sounds/herring.wav"]
+precedence = "override"
+SPDX-FileCopyrightText = "2007-2009 Marek Moeckel"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = ["data/sounds/hurt.wav"]
+precedence = "override"
+SPDX-FileCopyrightText = "2008 Matthias Braun"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = ["data/sounds/brick.wav", "data/sounds/upgrade.wav", "data/sounds/bump-upgrade.wav"]
+precedence = "override"
+SPDX-FileCopyrightText = "2008-2009 Yaniel and the SuperTux Team"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = ["data/sounds/kick.wav", "data/sounds/squish.wav", "data/sounds/stomp.wav", "data/sounds/ricochet.wav"]
+precedence = "override"
+SPDX-FileCopyrightText = "2009 Some_Person and the SuperTux Team"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = ["data/sounds/explode.wav"]
+precedence = "override"
+SPDX-FileCopyrightText = "2007 Christoph Sommer"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = ["data/sounds/coffee.wav"]
+precedence = "override"
+SPDX-FileCopyrightText = "2005 Bastiaan Zapf"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = ["data/sounds/fall.wav", "data/sounds/shoot.wav"]
+precedence = "override"
+SPDX-FileCopyrightText = "2004 Nathan McCoy and the SuperTux Team"
+SPDX-License-Identifier = "GPL-2.0-or-later"
+
+[[annotations]]
+path = ["data/music/SALCON.MOD"]
+precedence = "override"
+SPDX-FileCopyrightText = "2007 DJ Gentoo, after Asbjorn Andersen (Mystical)"
+SPDX-License-Identifier = "GPL-2.0-or-later"
 
 # The submodules. Only the parts that go into the app binary are listed.
 

@@ -26,9 +26,14 @@ licence.
    its files COPYING, AUTHORS and CREDITS, which name who made what. The team
    released the whole game under the GNU General Public License: graphics by
    Ingo Ruhnke, Christopher Webber and others, levels by Marek Moeckel, Ingo
-   Ruhnke and others, music by Marek Moeckel, Mystical and Mortimer Twang. The
-   source of all data is the release itself, supertux-0.1.3.tar.gz;
-   tools/make-pack.py makes supertux.zip of it.
+   Ruhnke and others, music by Marek Moeckel and by Lukas Nystrand (Mortimer
+   Twang). Of the sounds the release does not say who made them, and one tune
+   had samples of a commercial CD. In their place are later sounds and a remix
+   that the SuperTux Team has under the same licence, by Marek Moeckel,
+   Matthias Braun, Yaniel, Some_Person, Christoph Sommer, Bastiaan Zapf, Nathan
+   McCoy and DJ Gentoo; data/README.md of this repository has the source of
+   each. The source of the data is supertux-0.1.3.tar.gz and that folder;
+   tools/make-pack.py makes supertux.zip of them.
 
 3. libxmp (components/libxmp/libxmp, a git submodule) is copyright (C)
    1996-2026 Claudio Matsuoka and Hipolito Carraro Jr, under the MIT licence.
