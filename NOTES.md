@@ -4,8 +4,9 @@ State on 2026-12-27: runs on the badge. Four runs by script without a crash.
 Then the owner played it by hand, with a USB gamepad and with the badge's
 keyboard; of the script's run with sound they said "looks nice, sounds nice".
 They left the game themselves, by which way is not known. That was build
-94e29c5; the drawing path without the PPA and the data with the later sounds
-are newer and have not run on a badge.
+94e29c5. The drawing path without the PPA and the data with the later sounds
+ran on the badge by script later that day, in debug and release builds; nobody
+has played them by hand yet.
 
 ## Decisions
 
@@ -59,7 +60,7 @@ The scout had 6 to 14 M at 640x480 for upstream's own SDL drawing.
 
 ## Measured on the badge
 
-With the PPA: build 94e29c5, before the present drawing path. Debug build, 800x480, 2026-12-27, `tools/autotest/first.txt` and `heavy.txt`.
+The first slot, with the PPA: build 94e29c5, before the present drawing path. Debug build, 800x480, 2026-12-27, `tools/autotest/first.txt` and `heavy.txt`.
 
 | Scene | Pictures made a second | Game | Drawing |
 |---|---|---|---|
@@ -81,7 +82,53 @@ With the PPA: build 94e29c5, before the present drawing path. Debug build, 800x4
 - Sound: 44,100 frames a second, 5 to 12% of a core with MOD music, 14% with
   Ogg Vorbis; the longest block 6.1 ms of 11.6.
 
-## From 30 to 60 (not measured on the badge yet)
+### Without the PPA
+
+Build 55d9208, debug, `tools/autotest/panel.txt`, the first run in an empty
+save slot. Windows of 5 s without a load or a screenshot in them:
+
+| Scene | Pictures in refreshes | Game | Drawing | Wait for the panel |
+|---|---|---|---|---|
+| Title and menus | 316 in 316 | 1.4 ms | 14.7 ms, longest 16.4 | 0.2 ms |
+| World map, with its opening | 288 in 304 | 0.7 ms | 10.0 ms, longest 12.0 | 5.4 ms |
+| Level 1, strips | 308 in 308, 306 in 306 | 1.4 to 1.6 ms | 12.5 to 12.7 ms, longest 14.2 | 1.9 to 2.5 ms |
+| Level 1, straight into the panel's buffer (`direct`) | 306 in 306, 293 in 306 | 1.6 ms | 11.7 to 11.9 ms, longest 14.5 | 2.8 to 3.0 ms |
+| Level 1, 640 wide | 304 in 304 | 1.5 ms | 10.3 ms, longest 11.6 | 4.5 ms |
+| Credits | 306 in 306 | 1.1 ms | 12.4 ms, longest 14.7 | 2.8 ms |
+
+- 60 a second reach the panel, where it was 30. The title has the least room:
+  15 ms of 16.7 with the cache.
+- The release build gave the same: 306 to 313 pictures in as many refreshes.
+- `direct` is quicker by about 1 ms. Both keep up, so strips stay the default;
+  `direct` is the next step for a heavier scene.
+- The cache takes 0.3 to 0.5 ms. Sound: 7 to 14% of a core, the longest block
+  4.6 ms of 11.6.
+- Free: internal RAM 247 KB at least, PSRAM 18.8 MB at least.
+- The screenshots and, for the release build, the panel's buffer read over JTAG
+  show the right picture and colours. Tearing cannot be seen that way.
+
+### The watchdog of the bootloader
+
+The first debug build of 55d9208 started again every 11 s: 26 starts, 26 resets,
+"reset reason 7". A second build of the same commit did so too. The older build,
+the release build and a build with four more lines ran to the end.
+
+- The reset cause was 0x10 on both cores: the RTC watchdog (LP_WDT). The
+  bootloader starts it with 9 s.
+- ESP-IDF's `init_disable_rtc_wdt` switches it off before `app_main()`, and it
+  is in the failing build, in the start-up table and with the same code. Still
+  the enable bit was on while the game ran: LP_WDT config0 read 0xc007ee00, and
+  0x4007ee00 in a build that runs.
+- Why the write has no effect in some builds is not known. `app_main()` now
+  looks at the bit and repeats until it is off (`stop_boot_watchdog()`). Tested
+  with the bit switched on just before: off after 1 try, no reset.
+- With a debugger the fault is gone: OpenOCD switches the watchdogs off when it
+  halts the chip. Read the register without a halt:
+  `riscv set_mem_access sysbus`, `init`, `mdw 0x50116000`.
+
+## From 30 to 60
+
+This was written before the measurement above.
 
 The port kit's present task turned each finished picture with the PPA: 768 KB
 read and 768 KB written, in PSRAM. In other ports the same pass takes 23 ms for
@@ -101,8 +148,8 @@ in levels and on the map, with some pictures late in the heaviest scenes. A
 picture that takes longer than a refresh now costs one refresh, not a fall to
 30: three buffers let the game go on.
 
-Whether a strip in internal RAM and one copy is quicker than drawing straight
-into the framebuffer is open: things lie only 1.2 to 1.3 times on top of each
+A strip in internal RAM and one copy is slower than drawing straight into the
+framebuffer, by about 1 ms: things lie only 1.2 to 1.3 times on top of each
 other. `tools/autotest/panel.txt` measures both.
 
 ## Tested on a PC
@@ -120,7 +167,9 @@ other. `tools/autotest/panel.txt` measures both.
 
 ## Open
 
-- The present drawing path on the badge: speed, tearing, the sides at 640 wide.
+- Tearing, and the black sides at 640 wide, on the panel itself: nobody has
+  looked yet.
+- Why ESP-IDF's start-up does not switch the RTC watchdog off in some builds.
 - `lifeup.wav`, `fall.wav` and `shoot.wav` are by Nathan McCoy, who gave them to
   the SuperTux project. Its AUTHORS names no terms for them. The owner knows
   this and decided on 2026-12-27 to include them, with their maker named.
@@ -156,7 +205,18 @@ other. `tools/autotest/panel.txt` measures both.
   your own can turn its sprites when it loads them, and draw in the panel's
   order from then on: only the functions that take places have to know. Compare
   checksums of all pictures before and after. Source: `port/sx_draw.c`. Badge:
-  the 30 yes, the cure not yet. Belongs: port-game, display.
+  yes, 30 before and 60 after. Belongs: port-game, display.
+- "Reset reason 7 (watchdog)" about 11 s after each start, with no panic text:
+  the bootloader's RTC watchdog can still be on in the app, in one build and not
+  in the next. Check `wdt_hal_is_enabled()` first thing in `app_main()` and
+  switch it off. Source: `main/main.c`, NOTES.md. Badge: yes. Belongs:
+  port-game, boot loop.
+- A crash that goes away under JTAG can be a watchdog: OpenOCD switches them off
+  at a halt. Read registers over the system bus of the running chip. Source:
+  NOTES.md. Badge: yes. Belongs: port-game, diagnostics.
+- Write each start with its reset reason to the card: 26 restarts looked like a
+  silent console and nothing else. Source: `tpk_heartbeat_record()`. Badge: yes.
+  Belongs: port-game, tests.
 - An average over a window of 5 s hides a loading time or a wait of the engine
   in "game". Measure without `SDL_Delay()`, and drop the window with the load.
   Source: NOTES.md, "Measured on the badge". Badge: yes. Belongs: port-game,
